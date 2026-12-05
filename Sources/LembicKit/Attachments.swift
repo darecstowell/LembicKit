@@ -129,9 +129,10 @@ extension MessageRecord {
             cursor = end
         }
         // A typed copy of a placeholder makes the pairing uncertain.
-        for kind in Set(attachments.compactMap(\.placeholder)) where kind != "[audio]" {
+        for kind in Set(attachments.compactMap(\.placeholder)) {
             let wanted = attachments.count { $0.placeholder == kind }
-            if ns.components(separatedBy: kind).count - 1 != wanted { return nil }
+            let stem = kind == "[audio]" ? "[audio" : kind
+            if ns.components(separatedBy: stem).count - 1 != wanted { return nil }
         }
         return ranges
     }

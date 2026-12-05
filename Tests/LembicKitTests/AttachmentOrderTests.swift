@@ -92,6 +92,16 @@ struct AttachmentOrderTests {
         #expect(visible(typed, hiding: 0..<1) == [])
     }
 
+    @Test func aTypedAudioPlaceholderHidesAllOnAnyRedaction() {
+        let audio = AttachmentInfo(mimeType: "audio/amr", uti: nil, transferName: "note.amr")
+        var set = RedactionSet()
+        set.add(Redaction(guid: "m", range: 13..<20))
+        let out = Export.preparedRedactedRecords(
+            [record("[audio] then [audio]", [audio])], scope: Export.Scope(),
+            redactions: set)
+        #expect(out.first?.attachments.isEmpty == true)
+    }
+
     @Test func preparedRecordsDropARedactedAttachment() {
         var set = RedactionSet()
         set.add(Redaction(guid: "m", range: 0..<7))
