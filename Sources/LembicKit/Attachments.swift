@@ -87,3 +87,52 @@ public struct AttachmentInfo: Sendable {
             ? parts[2] : Substring(guid)
     }
 }
+
+extension MessageRecord {
+    /// The attachments whose placeholder no redaction in `redactions` touches, in
+    /// placeholder order. When a placeholder cannot be tied to its attachment, a
+    /// redaction anywhere in the message hides them all.
+    public func attachments(visibleUnder redactions: RedactionSet) -> [AttachmentInfo] {
+        guard !attachments.isEmpty, let guid else { return attachments }
+        let hidden = redactions.redactions(forGuid: guid)
+        if hidden.isEmpty { return attachments }
+        guard !hidden.contains(where: { $0.range == nil }),
+            let tokens = placeholderRanges()
+        else { return [] }
+        return zip(attachments, tokens).compactMap { attachment, token in
+            hidden.contains { $0.range.map { $0.overlaps(token) } ?? true } ? nil : attachment
+        }
+    }
+
+    /// The UTF-16 range of each attachment's placeholder in `text`, or nil when
+    /// the text does not hold exactly the placeholders of `attachments`.
+    private func placeholderRanges() -> [Range<Int>]? {
+        let ns = text as NSString
+        var cursor = 0
+        var ranges: [Range<Int>] = []
+        for attachment in attachments {
+            guard let placeholder = attachment.placeholder else { return nil }
+            // A transcribed voice note reads `[audio: "words"]`.
+            let stem = placeholder == "[audio]" ? "[audio" : placeholder
+            let rest = NSRange(location: cursor, length: ns.length - cursor)
+            let start = ns.range(of: stem, options: .literal, range: rest)
+            guard start.location != NSNotFound else { return nil }
+            var end = NSMaxRange(start)
+            if stem != placeholder {
+                let close = ns.range(
+                    of: "]", options: .literal,
+                    range: NSRange(location: end, length: ns.length - end))
+                guard close.location != NSNotFound else { return nil }
+                end = NSMaxRange(close)
+            }
+            ranges.append(start.location..<end)
+            cursor = end
+        }
+        // A typed copy of a placeholder makes the pairing uncertain.
+        for kind in Set(attachments.compactMap(\.placeholder)) where kind != "[audio]" {
+            let wanted = attachments.count { $0.placeholder == kind }
+            if ns.components(separatedBy: kind).count - 1 != wanted { return nil }
+        }
+        return ranges
+    }
+}
