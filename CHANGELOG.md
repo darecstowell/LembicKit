@@ -8,6 +8,17 @@ LembicKit is pre-1.0, so minor versions can still carry breaking API changes.
 
 ## [Unreleased]
 
+### Added
+
+- `MessageRecord.attachments`: the attachments the text shows a placeholder
+  for, in placeholder order. `AttachmentInfo` gains `filename`, `totalBytes`,
+  and `fileURL` (the stored path with `~` expanded). The engine does not read
+  the files. A file can be absent when Messages in iCloud removed it from this
+  Mac. The transcript text does not change.
+- `MessageRecord.attachments(visibleUnder:)`: the attachments whose placeholder
+  no redaction touches. `Export.preparedRedactedRecords` uses it, so a record
+  never lists an attachment that its text hides.
+
 ## [0.5.0] - 2026-10-14
 
 ### Fixed

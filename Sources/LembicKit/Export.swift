@@ -418,9 +418,11 @@ extension Export {
             scope.anonymizeSpeakers
             ? Transcript.anonymizationMap(for: filtered, knownNames: scope.knownNames) : [:]
         let body: (MessageRecord, Bool) -> String?
+        var applied: RedactionSet?
         if let redactions {
             let effective = Self.effectiveRedactions(
                 manual: redactions, records: filtered, scope: scope)
+            applied = effective
             let names =
                 scope.anonymizeSpeakers
                 ? NameMatcher(aliases: aliases, knownNames: scope.knownNames) : nil
@@ -442,14 +444,19 @@ extension Export {
             let strip = scope.trim.dropAttachmentPlaceholders && record.hadAttachment
             if strip, Transcript.stripPlaceholders(record.text).isEmpty { continue }
             guard let text = body(record, strip) else { continue }
-            out.append(prepared(record, text: text, scope: scope, aliases: aliases))
+            let attachments =
+                strip ? [] : applied.map(record.attachments(visibleUnder:)) ?? record.attachments
+            out.append(
+                prepared(
+                    record, text: text, attachments: attachments, scope: scope, aliases: aliases))
         }
         return out
     }
 
     /// `record` with `text`, the reaction trim, and the speaker aliases applied.
     private static func prepared(
-        _ record: MessageRecord, text: String, scope: Scope, aliases: [String: String]
+        _ record: MessageRecord, text: String, attachments: [AttachmentInfo], scope: Scope,
+        aliases: [String: String]
     ) -> MessageRecord {
         var reactions = scope.trim.dropReactions ? [] : record.reactions
         var speaker = record.speaker
@@ -469,7 +476,8 @@ extension Export {
             guid: record.guid, date: record.date, speaker: speaker,
             isTarget: record.isTarget, service: record.service, text: text,
             hadAttachment: record.hadAttachment, reactions: reactions,
-            flags: record.flags, isInvisibleInk: record.isInvisibleInk)
+            flags: record.flags, isInvisibleInk: record.isInvisibleInk,
+            attachments: attachments)
     }
 
     /// `records` with identifier speaker labels and reaction authors made neutral

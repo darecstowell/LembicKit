@@ -97,7 +97,8 @@ struct IdentityScrub: Sendable {
             return MessageRecord(
                 guid: r.guid, date: r.date, speaker: speaker, isTarget: r.isTarget,
                 service: r.service, text: r.text, hadAttachment: r.hadAttachment,
-                reactions: reactions, flags: r.flags, isInvisibleInk: r.isInvisibleInk)
+                reactions: reactions, flags: r.flags, isInvisibleInk: r.isInvisibleInk,
+                attachments: r.attachments)
         }
     }
 
