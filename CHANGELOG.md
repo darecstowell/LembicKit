@@ -8,6 +8,8 @@ LembicKit is pre-1.0, so minor versions can still carry breaking API changes.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-04
+
 ### Added
 
 - `MessageRecord.attachments`: the attachments the text shows a placeholder
@@ -374,7 +376,8 @@ LembicKit is pre-1.0, so minor versions can still carry breaking API changes.
 - A schema-sanity guard that fails closed on an unsupported `chat.db` rather than
   producing a quietly wrong export.
 
-[Unreleased]: https://github.com/darecstowell/LembicKit/compare/0.5.0...HEAD
+[Unreleased]: https://github.com/darecstowell/LembicKit/compare/0.6.0...HEAD
+[0.6.0]: https://github.com/darecstowell/LembicKit/compare/0.5.0...0.6.0
 [0.5.0]: https://github.com/darecstowell/LembicKit/compare/0.4.0...0.5.0
 [0.4.0]: https://github.com/darecstowell/LembicKit/compare/0.3.1...0.4.0
 [0.3.1]: https://github.com/darecstowell/LembicKit/compare/0.3.0...0.3.1
