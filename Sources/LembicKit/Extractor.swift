@@ -11,6 +11,8 @@ public struct MessageRecord: Sendable {
     public let service: String?
     public let text: String
     public let hadAttachment: Bool
+    /// The attachments the text shows a placeholder for, in the order of the placeholders.
+    public let attachments: [AttachmentInfo]
     public var reactions: [Reaction]
     /// Sent with the Invisible Ink effect; the detector flags the whole message.
     public let isInvisibleInk: Bool
@@ -51,8 +53,10 @@ public struct MessageRecord: Sendable {
         hadAttachment: Bool,
         reactions: [Reaction],
         flags: Flags = [],
-        isInvisibleInk: Bool = false
+        isInvisibleInk: Bool = false,
+        attachments: [AttachmentInfo] = []
     ) {
+        self.attachments = attachments
         self.guid = guid
         self.date = date
         self.speaker = speaker
@@ -232,7 +236,9 @@ public struct Extractor: Sendable {
                        \(cols.column("at", "attachment", "transfer_name")) transfer_name,
                        \(cols.column("at", "attachment", "is_sticker")) is_sticker,
                        \(cols.column("at", "attachment", "emoji_image_short_description")) genmoji,
-                       \(cols.column("at", "attachment", "guid")) aguid
+                       \(cols.column("at", "attachment", "guid")) aguid,
+                       \(cols.column("at", "attachment", "filename")) filename,
+                       \(cols.column("at", "attachment", "total_bytes")) total_bytes
                 FROM chat_message_join cmj
                 JOIN message_attachment_join maj ON maj.message_id = cmj.message_id
                 JOIN attachment at ON at.ROWID = maj.attachment_id
@@ -247,7 +253,7 @@ public struct Extractor: Sendable {
                 mimeType: row["mime_type"], uti: row["uti"], transferName: row["transfer_name"],
                 isSticker: (row["is_sticker"] as Int64? ?? 0) != 0,
                 emojiDescription: row["genmoji"],
-                guid: row["aguid"])
+                guid: row["aguid"], filename: row["filename"], totalBytes: row["total_bytes"])
             map[row["mid"], default: []].append(info)
         }
         return map
@@ -262,10 +268,11 @@ public struct Extractor: Sendable {
         attachments: [AttachmentInfo],
         payload: Data? = nil,
         unsentParts: Set<Int> = []
-    ) -> (text: String, hadAttachment: Bool, flags: MessageRecord.Flags) {
+    ) -> (text: String, hadAttachment: Bool, flags: MessageRecord.Flags, shown: [AttachmentInfo]) {
         let (raw, objects, flags) = readBody(
             attributedBody, fallbackText: fallbackText, unsentParts: unsentParts)
-        if flags.contains(.unsent) { return (unsentMarker, false, flags) }
+        if flags.contains(.unsent) { return (unsentMarker, false, flags, []) }
+        var shown: [AttachmentInfo] = []
         let isAppMessage = !(balloonBundleID ?? "").isEmpty
         var unused = Array(attachments.indices)
         var hadAttachment = false
@@ -279,7 +286,9 @@ public struct Extractor: Sendable {
                 unused.firstIndex { attachments[$0].matches(transferGUID: guid) }
             }
             let slot = named ?? (unused.isEmpty ? nil : 0)
-            var placeholder = slot.flatMap { attachments[unused.remove(at: $0)].placeholder }
+            let attachment = slot.map { attachments[unused.remove(at: $0)] }
+            var placeholder = attachment?.placeholder
+            if let attachment, placeholder != nil { shown.append(attachment) }
             if let words = transcription(attributes[AttributedBody.audioTranscriptionKey]) {
                 placeholder = "[audio: \"\(words)\"]"
             } else if slot == nil, !isAppMessage {
@@ -292,10 +301,12 @@ public struct Extractor: Sendable {
             out += parts[i]
         }
         let leftover =
-            flags.contains(.partlyUnsent) ? [] : unused.compactMap { attachments[$0].placeholder }
+            flags.contains(.partlyUnsent)
+            ? [] : unused.map { attachments[$0] }.filter { $0.placeholder != nil }
         if !leftover.isEmpty {
             hadAttachment = true
-            out += " " + leftover.joined(separator: " ")
+            shown += leftover
+            out += " " + leftover.compactMap(\.placeholder).joined(separator: " ")
         }
 
         out = normalizeWhitespace(normalizeLineBreaks(out))
@@ -310,7 +321,7 @@ public struct Extractor: Sendable {
             out += " " + incompleteMarker
         }
         if flags.contains(.partlyUnsent) { out += " " + partlyUnsentMarker }
-        return (out, hadAttachment, flags)
+        return (out, hadAttachment, flags, shown)
     }
 
     /// True when `text` holds a U+FFFC (UTF-8 EF BF BC), checked on raw bytes.
@@ -626,9 +637,9 @@ public struct Extractor: Sendable {
     /// The body, markers, and flags for one message row, or why it is not shown.
     func buildRecord(_ row: MessageRow, attachments: [AttachmentInfo]) -> Built {
         let payload = row.isRetracted ? nil : row.payload
-        var (text, hadAttachment, flags) =
+        var (text, hadAttachment, flags, shown) =
             row.isRetracted
-            ? (Self.unsentMarker, false, MessageRecord.Flags.unsent)
+            ? (Self.unsentMarker, false, MessageRecord.Flags.unsent, [])
             : Self.renderText(
                 attributedBody: row.attributedBody,
                 fallbackText: row.text.map { String(decoding: $0, as: UTF8.self) },
@@ -668,7 +679,8 @@ public struct Extractor: Sendable {
             hadAttachment: hadAttachment,
             reactions: [],
             flags: flags,
-            isInvisibleInk: row.effect == Self.invisibleInkEffect)
+            isInvisibleInk: row.effect == Self.invisibleInkEffect,
+            attachments: shown)
         return .record(record, payload: payload)
     }
 

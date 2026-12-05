@@ -10,17 +10,31 @@ public struct AttachmentInfo: Sendable {
     public let emojiDescription: String?
     /// `attachment.guid`, which the body's U+FFFC marks name.
     public let guid: String?
+    /// `attachment.filename`: the path Messages stored, often with a leading `~`.
+    public let filename: String?
+    /// `attachment.total_bytes`, when Messages recorded a size.
+    public let totalBytes: Int64?
 
     public init(
         mimeType: String?, uti: String?, transferName: String?, isSticker: Bool = false,
-        emojiDescription: String? = nil, guid: String? = nil
+        emojiDescription: String? = nil, guid: String? = nil, filename: String? = nil,
+        totalBytes: Int64? = nil
     ) {
+        self.filename = filename
+        self.totalBytes = totalBytes
         self.guid = guid
         self.mimeType = mimeType
         self.uti = uti
         self.transferName = transferName
         self.isSticker = isSticker
         self.emojiDescription = emojiDescription
+    }
+
+    /// Where the file is on this Mac, or nil when Messages stored no path. The
+    /// file can be absent: Messages in iCloud keeps the row and removes the file.
+    public var fileURL: URL? {
+        guard let filename, !filename.isEmpty else { return nil }
+        return URL(fileURLWithPath: NSString(string: filename).expandingTildeInPath)
     }
 
     /// Typed placeholder for this attachment, or nil to omit it.

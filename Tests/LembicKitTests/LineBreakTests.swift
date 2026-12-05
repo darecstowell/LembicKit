@@ -17,7 +17,7 @@ struct LineBreakTests {
     }
 
     @Test func renderedBodyIndentsEveryLine() {
-        let (text, _, _) = Extractor.renderText(
+        let (text, _, _, _) = Extractor.renderText(
             attributedBody: nil, fallbackText: "From the stream:\r\u{FFFC}\rTo structures:",
             balloonBundleID: nil,
             attachments: [AttachmentInfo(mimeType: "image/jpeg", uti: nil, transferName: nil)])

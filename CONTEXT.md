@@ -18,7 +18,7 @@ These are the core nouns, drawn from the actual type names.
 
 **Person key** (`Conversation.swift`). `Conversations.personKeys` joins handle ROWIDs that share a normalized identifier, a `handle.person_centric_id`, or a Contacts card (`ContactsMap.ContactInfo.contactIDs`). A contact name alone never joins two handles.
 
-**MessageRecord** (`Extractor.swift`). One emitted message: `guid`, `date`, `speaker` label, `isTarget`, `service`, decoded `text`, `hadAttachment`, netted `reactions`, and `flags`. The public memberwise initializer lets callers build synthetic records to render fixtures without a database. Reactions and system events are not `MessageRecord`s; they are filtered out or carried separately.
+**MessageRecord** (`Extractor.swift`). One emitted message: `guid`, `date`, `speaker` label, `isTarget`, `service`, decoded `text`, `hadAttachment`, `attachments` (the ones the text shows a placeholder for, in placeholder order, each with the stored `filename` and `totalBytes`), netted `reactions`, and `flags`. The public memberwise initializer lets callers build synthetic records to render fixtures without a database. Reactions and system events are not `MessageRecord`s; they are filtered out or carried separately.
 
 **Fail-safe body** (`Extractor.swift`, `AttributedBody.swift`). A row is never shown as a normal message unless the engine read it cleanly. A body that does not decode is salvaged (the string up to the first missing or invalid byte) or taken from `text`, and ends with `[message may be incomplete]`; with nothing to read it is `[message could not be read]`. An unknown `item_type` with text ends with `[unknown message type]`. `MessageRecord.flags` carries the same facts. A row that is not shown at all (no body, an unknown type with no text, an unknown reaction type) is a `SkippedMessage`: `Extractor.extract` returns them, and `Export.Rendered.skipped` lists the ones in scope. A U+FFFC with no attachment row renders `[attachment]`.
 
@@ -86,7 +86,7 @@ These are the core nouns, drawn from the actual type names.
 | `IdentityScrub.swift` | Carries enabled scrubbers to the header identifier, group name, roster, speaker labels, reaction authors, and event lines (an identifier label becomes `Member N`) | `IdentityScrub` (internal) |
 | `Contacts.swift` | Build the normalized-handle to name/avatar map; handle normalization | `ContactsMap`, `buildContactInfo`, `normalizeHandle`, `normalizePhone`, `resolve` |
 | `AppMessage.swift` | App-message tokens from `payload_data`, poll options and votes | `AppMessage` (internal) |
-| `Attachments.swift` | Typed attachment placeholder mapping | `AttachmentInfo`, `AttachmentInfo.placeholder` |
+| `Attachments.swift` | Typed attachment placeholder mapping | `AttachmentInfo`, `AttachmentInfo.placeholder`, `AttachmentInfo.fileURL` |
 | `AttributedBody.swift` | Decode the typedstream `attributedBody` blob to plain text | `AttributedBody.decode` |
 | `Reactions.swift` | Reaction value type, tapback mapping, add/remove netting | `Reaction`, `Reactions` (internal) |
 | `BIP39Wordlist.swift` | The canonical BIP-39 wordlist for the seed-phrase checksum | `BIP39.words`, `BIP39.wordSet`, `BIP39.indexOf` (internal) |

@@ -469,7 +469,8 @@ extension Export {
             guid: record.guid, date: record.date, speaker: speaker,
             isTarget: record.isTarget, service: record.service, text: text,
             hadAttachment: record.hadAttachment, reactions: reactions,
-            flags: record.flags, isInvisibleInk: record.isInvisibleInk)
+            flags: record.flags, isInvisibleInk: record.isInvisibleInk,
+            attachments: scope.trim.dropAttachmentPlaceholders ? [] : record.attachments)
     }
 
     /// `records` with identifier speaker labels and reaction authors made neutral

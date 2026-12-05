@@ -568,7 +568,7 @@ public final class ChatDatabase: @unchecked Sendable {
             "attachment",
             [
                 "mime_type", "uti", "transfer_name", "is_sticker",
-                "emoji_image_short_description", "guid",
+                "emoji_image_short_description", "guid", "filename", "total_bytes",
             ]
         ),
         ("chat_lookup", ["chat", "identifier"]),

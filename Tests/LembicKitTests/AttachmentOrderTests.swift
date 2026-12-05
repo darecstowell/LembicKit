@@ -46,4 +46,22 @@ struct AttachmentOrderTests {
         #expect(pdf.matches(transferGUID: "at_3_PDF-GUID"))
         #expect(!pdf.matches(transferGUID: "PHOTO-GUID"))
     }
+
+    @Test func shownAttachmentsFollowThePlaceholders() {
+        let preview = AttachmentInfo(
+            mimeType: nil, uti: nil, transferName: "x.pluginPayloadAttachment")
+        let shown = Extractor.renderText(
+            attributedBody: body("at_0_PDF-GUID", "at_1_PHOTO-GUID"), fallbackText: nil,
+            balloonBundleID: nil, attachments: [photo, preview, pdf]
+        ).shown
+        #expect(shown.map(\.transferName) == ["lease.pdf", "view.jpeg"])
+    }
+
+    @Test func fileURLExpandsTheHomeFolder() {
+        let stored = AttachmentInfo(
+            mimeType: "image/jpeg", uti: nil, transferName: "a.jpeg",
+            filename: "~/Library/Messages/Attachments/a.jpeg")
+        #expect(stored.fileURL?.path == NSHomeDirectory() + "/Library/Messages/Attachments/a.jpeg")
+        #expect(photo.fileURL == nil)
+    }
 }

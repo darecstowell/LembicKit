@@ -19,7 +19,7 @@ struct UnreadableMessageTests {
     }
 
     private static func render(_ blob: Data?, text: String? = nil) -> (
-        text: String, hadAttachment: Bool, flags: MessageRecord.Flags
+        text: String, hadAttachment: Bool, flags: MessageRecord.Flags, shown: [AttachmentInfo]
     ) {
         Extractor.renderText(
             attributedBody: blob, fallbackText: text, balloonBundleID: nil, attachments: [])
